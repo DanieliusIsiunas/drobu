@@ -221,7 +221,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             self?.refreshStatusIcon()
             self?.refreshSleepStatusItems()
         }
-        closedLidService.onStateChange = { [weak self] _ in
+        closedLidService.onStateChange = { [weak self] state in
+            // The modes never run together. `/sleep` stops Keep Awake first, but a
+            // `drobu awake` can start it again while Touch ID is being asked for.
+            if state != .idle { self?.caffeinateService.stop() }
             self?.refreshStatusIcon()
             self?.refreshSleepStatusItems()
         }

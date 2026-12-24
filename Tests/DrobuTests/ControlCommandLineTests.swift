@@ -38,6 +38,17 @@ struct ControlCommandLineTests {
         #expect(try CommandLineParser.parse(["awake", "--until", "tomorrow 07:30"], now: now, calendar: calendar) == expected)
     }
 
+    /// 24 October 2026, the night before Vilnius clocks go back.
+    @Test func tomorrowFitsTheLimitWhenTheClocksGoBack() throws {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 10, day: 24, hour: 0, minute: 30))!
+        guard case .send(.awake(let deadline)) = try parse("awake --until tomorrow 23:45", at: now) else {
+            Issue.record("expected an awake request")
+            return
+        }
+        #expect(deadline.timeIntervalSince(now) > ControlChannel.maximumDuration)
+        #expect(deadline.timeIntervalSince(now) <= ControlChannel.maximumLeadTime)
+    }
+
     @Test(arguments: [18, 19])
     func aTimeThatHasPassedIsRefusedAndNamesTheTomorrowForm(hour: Int) {
         let failure = #expect(throws: CommandLineFailure.self) { try parse("awake --until 18:00", at: date(24, hour)) }

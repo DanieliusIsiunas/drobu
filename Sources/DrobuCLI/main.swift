@@ -1,6 +1,8 @@
 import DrobuControl
 import Foundation
 
+let unreachable = "Drobu couldn't be reached. This shell may be sandboxed, or Drobu may need to be quit and reopened."
+
 func finish(_ message: String, _ code: ControlExitCode) -> Never {
     let output = code == .success ? FileHandle.standardOutput : FileHandle.standardError
     output.write(Data((message + "\n").utf8))
@@ -24,7 +26,7 @@ func openAppAndSend(_ request: ControlRequest) throws -> ControlReply? {
     while Date() < giveUp {
         do {
             return try ControlClient.send(request)
-        } catch ControlClient.Failure.notRunning {
+        } catch ControlClient.Failure.noPort {
             Thread.sleep(forTimeInterval: 0.2)
         }
     }
@@ -39,16 +41,15 @@ do {
     let reply: ControlReply
     do {
         reply = try ControlClient.send(request)
-    } catch ControlClient.Failure.notRunning {
-        switch request {
-        case .awake:
-            guard let late = try openAppAndSend(request) else {
-                finish("Drobu couldn't be reached. Quit and reopen Drobu, then try again.", .unreachable)
-            }
+    } catch ControlClient.Failure.noPort {
+        if case .awake = request {
+            guard let late = try openAppAndSend(request) else { finish(unreachable, .unreachable) }
             reply = late
-        case .stop:
+        } else if !ControlClient.isAppConfirmedAbsent() {
+            finish(unreachable, .unreachable)
+        } else if request == .stop {
             finish("Drobu isn't running, so there is nothing to stop.", .success)
-        case .extend, .status:
+        } else {
             finish("Drobu isn't running.", .unreachable)
         }
     }
@@ -56,5 +57,5 @@ do {
 } catch let failure as CommandLineFailure {
     finish(failure.message, failure.exitCode)
 } catch {
-    finish("Drobu didn't answer. Quit and reopen Drobu, then try again.", .unreachable)
+    finish("Drobu didn't answer in time, but it may still act on the request. Check `drobu status`.", .unreachable)
 }

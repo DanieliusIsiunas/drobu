@@ -123,11 +123,11 @@ sequenceDiagram
   C->>C: print one sentence, set exit code
 ```
 
-Exit codes: 0 done or already true, 1 refused, 2 usage mistake, 3 app not reachable. When Drobu is not running, `stop` exits 0 because Keep Awake ends with the app; `status` and `extend` exit 3.
+Exit codes: 0 done or already true, 1 refused, 2 usage mistake, 3 app not reachable. When a process check confirms Drobu is not running, `stop` exits 0 because Keep Awake ends with the app. Otherwise a missing port exits 3, because a sandboxed shell cannot look it up.
 
 ### Assumptions
 
-- One request asks for at most 48 hours. This covers any `tomorrow HH:MM` and stops a mistyped duration from holding the Mac awake for weeks.
+- One request names at most 48 hours, which stops a mistyped duration from holding the Mac awake for weeks. The app accepts deadlines up to 49 hours away, because `tomorrow HH:MM` can be that far when the clocks go back.
 - Durations are written `90m`, `2h` or `1h30m`; a bare number is refused because its unit is ambiguous.
 - No version bump: a quiet addition rides the next release.
 
@@ -155,7 +155,7 @@ Exit codes: 0 done or already true, 1 refused, 2 usage mistake, 3 app not reacha
 - **Requirements:** R1–R8, R12, R13; KTD6. Dependencies: U1.
 - **Files:** `Sources/DrobuCore/Services/RemoteControlHandler.swift`, `Tests/DrobuTests/RemoteControlTests.swift`.
 - **Approach:** closures or narrow protocols supply Closed Lid state and license state; `CaffeinateService` runs over `FakePowerAssertion`. Read the end state back from the service after acting, so a refused power assertion is reported as a failure.
-- **Test scenarios:** AE1, AE2 and AE4. Closed Lid lasting long enough succeeds without touching Keep Awake. A shorter session is lengthened to the new deadline. `awake` after `stop` starts again. `extend` with nothing running is refused. A blocked license refuses `awake` and `extend` but allows `stop` and `status`. A refused power assertion is a failure. A past deadline and one beyond 48 hours are refused.
+- **Test scenarios:** AE1, AE2 and AE4. Closed Lid lasting long enough succeeds without touching Keep Awake. A shorter session is lengthened to the new deadline. `awake` after `stop` starts again. `extend` with nothing running is refused. A blocked license refuses `awake` and `extend` but allows `stop` and `status`. A refused power assertion is a failure. A past deadline and one beyond 49 hours are refused.
 - **Verification:** the suite passes; breaking the "already long enough" check makes AE1 fail.
 
 ### U3. Port server and app wiring

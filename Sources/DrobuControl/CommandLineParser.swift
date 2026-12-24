@@ -66,7 +66,7 @@ public enum CommandLineParser {
         let hours = match.1.flatMap { Double($0) } ?? 0
         let minutes = match.2.flatMap { Double($0) } ?? 0
         let seconds = hours * 3600 + minutes * 60
-        return seconds > 0 && seconds <= ControlChannel.maximumSession ? seconds : nil
+        return seconds > 0 && seconds <= ControlChannel.maximumDuration ? seconds : nil
     }
 
     private static func deadline(from text: String, now: Date, calendar: Calendar) throws -> Date {

@@ -4,9 +4,13 @@ import Foundation
 public enum ControlChannel {
     public static let portName = "com.danielius.ClipboardHistory.control"
 
-    /// Longest session one request may ask for. Covers any `tomorrow HH:MM` and
-    /// stops a mistyped duration from holding the Mac awake for weeks.
-    public static let maximumSession: TimeInterval = 48 * 60 * 60
+    /// Longest duration one request may name. Stops a mistyped one from holding
+    /// the Mac awake for weeks.
+    public static let maximumDuration: TimeInterval = 48 * 60 * 60
+
+    /// Furthest deadline the app accepts. An hour over the longest duration,
+    /// because `tomorrow 23:45` is up to 49 hours away when the clocks go back.
+    public static let maximumLeadTime: TimeInterval = 49 * 60 * 60
 }
 
 /// What the `drobu` command asks the running app to do.

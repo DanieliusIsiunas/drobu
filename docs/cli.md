@@ -40,6 +40,7 @@ Every command prints one sentence. Success goes to standard output, everything e
 - **Closed Lid is reported, never changed.** Starting it needs Touch ID. While it is on, `awake` succeeds only if Closed Lid already lasts long enough.
 - **`awake` opens Drobu if it isn't running,** without bringing it to the front. The other commands don't.
 - **An expired trial or blocked license refuses `awake` and `extend`.** `stop` and `status` still work.
+- **A sandboxed shell may not reach Drobu.** The command then says so and exits 3, even for `stop`.
 - **It can't read your clipboard.** No command returns clipboard content or history.
 
 ## Use it from a Claude Code skill

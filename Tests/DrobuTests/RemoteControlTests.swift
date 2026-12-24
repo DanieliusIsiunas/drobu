@@ -122,7 +122,7 @@ struct RemoteControlTests {
         #expect(fixture.handler.handle(.awake(until: Date().addingTimeInterval(3600))) == ControlReply(.failed))
     }
 
-    @Test(arguments: [-60, 49 * 3600] as [TimeInterval])
+    @Test(arguments: [-60, 50 * 3600] as [TimeInterval])
     func deadlinesOutsideTheLimitAreRefused(offset: TimeInterval) {
         let fixture = Fixture()
         #expect(fixture.handler.handle(.awake(until: Date().addingTimeInterval(offset))).outcome == .invalidTime)
@@ -148,7 +148,7 @@ struct RemoteControlTests {
     }
 
     @Test func aMissingAppIsReported() {
-        #expect(throws: ControlClient.Failure.notRunning) {
+        #expect(throws: ControlClient.Failure.noPort) {
             try ControlClient.send(.status, portName: uniquePortName())
         }
     }

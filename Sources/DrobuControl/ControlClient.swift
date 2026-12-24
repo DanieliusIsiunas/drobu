@@ -4,8 +4,9 @@ import Foundation
 /// The command's end of the control channel.
 public enum ControlClient {
     public enum Failure: Error, Equatable {
-        /// No running app owns the port.
-        case notRunning
+        /// No port to talk to: Drobu isn't running, is too old to have one, or this
+        /// shell is sandboxed and may not look it up.
+        case noPort
         /// The app owns the port but sent no usable reply in time.
         case noAnswer
     }
@@ -15,7 +16,7 @@ public enum ControlClient {
         portName: String = ControlChannel.portName,
         timeout: TimeInterval = 5
     ) throws -> ControlReply {
-        guard let port = CFMessagePortCreateRemote(nil, portName as CFString) else { throw Failure.notRunning }
+        guard let port = CFMessagePortCreateRemote(nil, portName as CFString) else { throw Failure.noPort }
         let payload = try JSONEncoder().encode(request)
         var response: Unmanaged<CFData>?
         let status = CFMessagePortSendRequest(
@@ -25,6 +26,19 @@ public enum ControlClient {
               let reply = try? JSONDecoder().decode(ControlReply.self, from: data)
         else { throw Failure.noAnswer }
         return reply
+    }
+
+    /// True only when a process listing succeeded and Drobu wasn't in it. A
+    /// sandboxed shell can't list processes, which must not read as "not running".
+    public static func isAppConfirmedAbsent() -> Bool {
+        let pgrep = Process()
+        pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        pgrep.arguments = ["-x", "-U", String(getuid()), "Drobu"]
+        pgrep.standardOutput = FileHandle.nullDevice
+        pgrep.standardError = FileHandle.nullDevice
+        guard (try? pgrep.run()) != nil else { return false }
+        pgrep.waitUntilExit()
+        return pgrep.terminationStatus == 1 // 0 found, 1 none, higher means it failed
     }
 
     /// The app that contains the command at `helper`, or nil when it was run from

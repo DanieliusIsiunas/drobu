@@ -47,7 +47,7 @@ final class RemoteControlHandler {
             guard !isUsageBlocked() else { return reply(.usageBlocked) }
             guard closedLidEnd == nil else { return reply(.closedLidOn) }
             guard let end = keepAwakeEnd else { return reply(.nothingToExtend) }
-            guard interval > 0, interval <= ControlChannel.maximumSession else { return reply(.invalidTime) }
+            guard interval > 0, interval <= ControlChannel.maximumDuration else { return reply(.invalidTime) }
             keepAwake.extend(by: interval)
             return reply(reaches(end.addingTimeInterval(interval)) ? .extended : .failed)
         }
@@ -58,7 +58,7 @@ final class RemoteControlHandler {
     private func awake(until deadline: Date) -> ControlReply {
         guard !isUsageBlocked() else { return reply(.usageBlocked) }
         let duration = deadline.timeIntervalSinceNow
-        guard duration > 0, duration <= ControlChannel.maximumSession else { return reply(.invalidTime) }
+        guard duration > 0, duration <= ControlChannel.maximumLeadTime else { return reply(.invalidTime) }
         if let closedLidEnd {
             return reply(closedLidEnd >= deadline ? .alreadyAwake : .closedLidOn)
         }
