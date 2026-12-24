@@ -67,9 +67,16 @@ Use `find`-based signing for Sparkle internals to be future-proof against struct
 ```bash
 find "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework" \
     \( -name "*.xpc" -o -name "*.app" -o -name "Autoupdate" \) \
-    -exec codesign --force --sign "$CERT_NAME" --options runtime {} \;
+    -exec codesign --force --sign "$CERT_HASH" --options runtime --timestamp {} \;
 ```
 Never use `--deep`. Never pass `--entitlements` to Sparkle sub-components (only to the outer app bundle).
+
+## `codesign --sign "<name>"` fails on macOS 27.3 when the name has a non-ASCII letter
+
+`Developer ID Application: DANIELIUS ISIŪNAS (…): no identity found`, although
+`security find-identity -v` lists the certificate as valid. Setting `LC_ALL` does not
+help. The Team ID alone is ambiguous, because the Apple Distribution certificate shares
+it. Sign by the SHA-1 fingerprint, as `build.sh` does.
 
 ## Self-signed cert trust drifts; `build.sh` silently falls back to ad-hoc
 

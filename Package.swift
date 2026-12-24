@@ -20,10 +20,18 @@ let package = Package(
             name: "DrobuShared",
             path: "Sources/DrobuShared"
         ),
+        // Leaf library shared by the app and the `drobu` command: messages,
+        // argument parsing and reply wording. Separate from DrobuShared, which
+        // the root daemon links and which should not carry client code.
+        .target(
+            name: "DrobuControl",
+            path: "Sources/DrobuControl"
+        ),
         .target(
             name: "DrobuCore",
             dependencies: [
                 "DrobuShared",
+                "DrobuControl",
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "HotKey", package: "HotKey"),
             ],
@@ -55,11 +63,20 @@ let package = Package(
             path: "Sources/DrobuDaemon",
             exclude: ["com.danielius.ClipboardHistory.daemon.plist"]
         ),
+        // The `drobu` command. Built as DrobuCLI and renamed by build.sh: a
+        // product called `drobu` would overwrite `Drobu` in .build/release on a
+        // case-insensitive volume.
+        .executableTarget(
+            name: "DrobuCLI",
+            dependencies: ["DrobuControl"],
+            path: "Sources/DrobuCLI"
+        ),
         .testTarget(
             name: "DrobuTests",
             dependencies: [
                 "DrobuCore",
                 "DrobuShared",
+                "DrobuControl",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ],
             path: "Tests"

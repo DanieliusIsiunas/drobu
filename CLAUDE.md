@@ -34,7 +34,7 @@ Always use this combo — kills stale process, rebuilds, installs to `/Applicati
 - App log: `cat ~/Library/Application\ Support/ClipboardHistory/app.log`
 - `log show` does NOT work for this app — always use the file-based log above
 
-**Code signing:** `build.sh` signs with the **Developer ID Application** cert (`Developer ID Application: DANIELIUS ISIŪNAS (TGL69S88MD)`), hardened runtime + `--timestamp`, so the same bundle can be notarized for release and dev builds keep a stable signature (Accessibility persists). The cert name is resolved dynamically from Keychain. If it's missing, the build **fails loudly** — it does NOT fall back to ad-hoc signing (which would reset TCC and break Sparkle updates for installed users). The legacy self-signed `ClipboardHistoryDev` cert is no longer used. Details in `.claude/rules/sparkle-macos-gotchas.md`.
+**Code signing:** `build.sh` signs with the **Developer ID Application** cert (`Developer ID Application: DANIELIUS ISIŪNAS (TGL69S88MD)`), hardened runtime + `--timestamp`, so the same bundle can be notarized for release and dev builds keep a stable signature (Accessibility persists). The cert is resolved dynamically from Keychain and used by fingerprint, not by name. If it's missing, the build **fails loudly** — it does NOT fall back to ad-hoc signing (which would reset TCC and break Sparkle updates for installed users). The legacy self-signed `ClipboardHistoryDev` cert is no longer used. Details in `.claude/rules/sparkle-macos-gotchas.md`.
 
 **Release pipeline:** `./release.sh` builds + Developer-ID-signs the app, **notarizes and staples** both the `.app` and the `Drobu.dmg` (drag-to-Applications layout via `create-dmg` — `brew install create-dmg` once per dev machine), then Sparkle-EdDSA-signs the *stapled* DMG (stapling rewrites the bytes, so the EdDSA signature/length must be computed last), **runs the pre-publish verification gate**, tags + pushes, creates the GitHub Release, updates `website/public/appcast.xml`, and **runs the post-publish synthetic-update-client check**. Bump version in `Sources/DrobuCore/Info.plist` first.
 
@@ -90,6 +90,8 @@ Sources/
 │   ├── Models/    # ClipboardRecord, RetentionDefaults, CaptureHotkeyDefaults
 │   ├── Services/  # ClipboardMonitor, LicenseManager (+ LicenseError), SlashCommand, CaffeinateService, ScreenCaptureService, GIFFrameEngine, Log
 │   └── Views/     # PanelView (main UI), FloatingPanel, ActivationPanel, ActivationView, SettingsPanel (unified settings + first-run setup window) + SettingsView + SettingsNavigationModel, OnboardingView + OnboardingActuator (the "Set Up" section), PreviewPanel, GIF views
+├── DrobuControl/  # Leaf library shared by the app and the `drobu` command (messages, argument parsing, reply wording)
+├── DrobuCLI/      # The `drobu` command, bundled at Contents/Helpers/drobu. Controls Keep Awake in the running app; see docs/cli.md
 ├── Drobu/         # Executable target (thin @main entry point — DrobuApp with an inert Settings{EmptyView()} placeholder; all UI is AppDelegate-owned)
 Tests/
 └── DrobuTests/    # Test target (@testable import DrobuCore)
