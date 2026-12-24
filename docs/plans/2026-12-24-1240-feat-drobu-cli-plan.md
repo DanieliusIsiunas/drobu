@@ -29,7 +29,7 @@ Add a `drobu` command that starts, extends, stops and reports Keep Awake in the 
 
 ### Problem Frame
 
-The primary user runs a daily agent routine that re-checks its work every hour. The checks stop if the Mac falls asleep, and starting Keep Awake is a separate manual step that is easy to forget. On this Mac's log for late November to December, almost every session was a 10-hour Keep Awake started by hand, at times ranging from 07:22 to 14:00.
+The primary user runs a daily agent routine that re-checks its work every hour. The checks stop if the Mac falls asleep, and starting Keep Awake is a separate manual step that is easy to forget. The app log bears this out: almost every session is a 10-hour Keep Awake started by hand, hours apart from one day to the next.
 
 Drobu has no outside control today, so neither an agent nor a script can do that step.
 
