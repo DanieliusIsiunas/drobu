@@ -20,6 +20,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     private var escStopHotKey: HotKey?
     private let caffeinateService = CaffeinateService()
     private let closedLidService = ClosedLidService()
+    /// Answers the bundled `drobu` command; nil when another copy of Drobu does.
+    private var remoteControl: RemoteControlServer?
     private var statusItem: NSStatusItem?
     private var badgeDotView: NSView?
     /// Top-right blue down-arrow glyph shown when an update is waiting.
@@ -257,7 +259,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         // Launch-time rehydration (R14): adopt a live daemon session without a
         // new auth prompt or a second enable. A true orphan is reversed by the
         // daemon's own boot reconciliation, so there is nothing to adopt here.
-        Task { await closedLidService.rehydrate() }
+        // Commands are answered only once that session is known, so `drobu awake`
+        // can't start Keep Awake on top of it. The daemon call has no timeout of its
+        // own, so a wedged daemon delays commands by 2 seconds, not forever.
+        Task {
+            await closedLidService.rehydrate()
+            startRemoteControl()
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            startRemoteControl()
+        }
 
         // Closed Lid daemon surfaces (the Settings scene's `.alert` doesn't
         // fire, so these route through AppDelegate NSAlerts).
@@ -290,6 +302,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
         // Signal handlers for SIGTERM/SIGHUP: best-effort cleanup of Closed Lid mode
         installSignalHandlers()
+    }
+
+    private func startRemoteControl() {
+        guard remoteControl == nil else { return }
+        let handler = RemoteControlHandler(
+            keepAwake: caffeinateService,
+            closedLidRemaining: { [weak self] in self?.closedLidService.remainingTime },
+            isUsageBlocked: { [weak self] in self?.licenseManager?.status.blocksUsage ?? false })
+        remoteControl = RemoteControlServer { handler.respond(to: $0) }
+        if remoteControl == nil {
+            Log.error("AppDelegate: control port unavailable — the drobu command won't reach this copy")
+        }
     }
 
     private func togglePanel() {

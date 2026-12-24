@@ -1,0 +1,60 @@
+import DrobuControl
+import Foundation
+
+func finish(_ message: String, _ code: ControlExitCode) -> Never {
+    let output = code == .success ? FileHandle.standardOutput : FileHandle.standardError
+    output.write(Data((message + "\n").utf8))
+    exit(code.rawValue)
+}
+
+/// Opens the Drobu this command belongs to, without bringing it to the front,
+/// and retries until it answers. Returns nil when it never does.
+func openAppAndSend(_ request: ControlRequest) throws -> ControlReply? {
+    guard let helper = Bundle.main.executableURL?.resolvingSymlinksInPath(),
+          let app = ControlClient.appBundle(containing: helper)
+    else { return nil }
+
+    let open = Process()
+    open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    open.arguments = ["-g", app.path]
+    try open.run()
+    open.waitUntilExit()
+
+    let giveUp = Date().addingTimeInterval(10)
+    while Date() < giveUp {
+        do {
+            return try ControlClient.send(request)
+        } catch ControlClient.Failure.notRunning {
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+    }
+    return nil
+}
+
+do {
+    guard case .send(let request) = try CommandLineParser.parse(Array(CommandLine.arguments.dropFirst())) else {
+        finish(CommandLineParser.usage, .success)
+    }
+
+    let reply: ControlReply
+    do {
+        reply = try ControlClient.send(request)
+    } catch ControlClient.Failure.notRunning {
+        switch request {
+        case .awake:
+            guard let late = try openAppAndSend(request) else {
+                finish("Drobu couldn't be reached. Quit and reopen Drobu, then try again.", .unreachable)
+            }
+            reply = late
+        case .stop:
+            finish("Drobu isn't running, so there is nothing to stop.", .success)
+        case .extend, .status:
+            finish("Drobu isn't running.", .unreachable)
+        }
+    }
+    finish(ReplyFormatter.sentence(for: reply), ReplyFormatter.exitCode(for: reply.outcome))
+} catch let failure as CommandLineFailure {
+    finish(failure.message, failure.exitCode)
+} catch {
+    finish("Drobu didn't answer. Quit and reopen Drobu, then try again.", .unreachable)
+}

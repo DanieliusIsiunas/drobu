@@ -38,6 +38,12 @@ mkdir -p "$APP_BUNDLE/Contents/Library/LaunchDaemons"
 cp "$SCRIPT_DIR/Sources/DrobuDaemon/${DAEMON_PLIST}" \
     "$APP_BUNDLE/Contents/Library/LaunchDaemons/${DAEMON_PLIST}"
 
+# Copy the `drobu` command. It gets its own folder because Contents/MacOS/drobu
+# would overwrite Contents/MacOS/Drobu on a case-insensitive volume.
+CLI_PATH="$APP_BUNDLE/Contents/Helpers/drobu"
+mkdir -p "$APP_BUNDLE/Contents/Helpers"
+cp "$BUILD_DIR/release/DrobuCLI" "$CLI_PATH"
+
 # Copy Info.plist
 cp "$SCRIPT_DIR/Sources/DrobuCore/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 
@@ -107,6 +113,10 @@ codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
 codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
     --identifier "$DAEMON_IDENTIFIER" \
     "$APP_BUNDLE/Contents/MacOS/${DAEMON_NAME}"
+# Sign the `drobu` command, also before the outer bundle and without entitlements.
+codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
+    --identifier "com.danielius.ClipboardHistory.cli" \
+    "$CLI_PATH"
 # Sign the app bundle last (with entitlements)
 codesign --force --sign "$CERT_NAME" --options runtime --timestamp --entitlements "$ENTITLEMENTS" "$APP_BUNDLE"
 
