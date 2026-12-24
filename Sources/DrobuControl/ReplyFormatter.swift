@@ -24,9 +24,9 @@ public enum ReplyFormatter {
         case .closedLidOn:
             return "\(state). This command doesn't change it, so nothing was done."
         case .usageBlocked:
-            return "Drobu's trial or license needs attention, so nothing was done. Open Drobu to sort it out."
+            return "Drobu's trial or license needs attention, so nothing was done. Open Drobu to sort it out. \(state)."
         case .invalidTime:
-            return "That time is in the past or more than 48 hours away, so nothing was done."
+            return "That time is in the past or more than 48 hours away, so nothing was done. \(state)."
         case .failed:
             return "macOS refused to keep the Mac awake. \(state)."
         case .unsupported:

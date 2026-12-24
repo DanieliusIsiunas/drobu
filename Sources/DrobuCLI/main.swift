@@ -46,7 +46,7 @@ do {
         } else if !ControlClient.isAppConfirmedAbsent() {
             finish(unreachable, .unreachable)
         } else if request == .stop {
-            finish("Drobu isn't running, so there is nothing to stop.", .success)
+            finish("Drobu isn't running, so Keep Awake is off. A Closed Lid session may still be on; open Drobu to check.", .success)
         } else {
             finish("Drobu isn't running.", .unreachable)
         }

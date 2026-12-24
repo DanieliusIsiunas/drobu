@@ -1,5 +1,6 @@
 import DrobuControl
 import Foundation
+import os
 import Testing
 @testable import DrobuCore
 
@@ -93,8 +94,17 @@ struct RemoteControlTests {
         #expect(tooShort.outcome == .closedLidOn)
         #expect(near(tooShort.closedLidEnd, Date().addingTimeInterval(6 * 3600)))
         #expect(fixture.handler.handle(.extend(by: 3600)).outcome == .closedLidOn)
-        #expect(fixture.handler.handle(.stop).outcome == .nothingToStop)
         #expect(fixture.assertion.holdCount == 0)
+    }
+
+    @Test func stopChangesNothingWhileClosedLidIsOn() {
+        let fixture = Fixture()
+        defer { fixture.keepAwake.cleanup() }
+        fixture.keepAwake.start(duration: 3600)
+        fixture.closedLidRemaining = 6 * 3600
+
+        #expect(fixture.handler.handle(.stop).outcome == .nothingToStop)
+        #expect(fixture.keepAwake.isActive)
     }
 
     @Test func anExpiredClosedLidSessionDoesNotBlock() {
@@ -122,6 +132,13 @@ struct RemoteControlTests {
         #expect(fixture.handler.handle(.awake(until: Date().addingTimeInterval(3600))) == ControlReply(.failed))
     }
 
+    @Test func aRefusedExtensionIsAFailure() {
+        let fixture = Fixture()
+        fixture.keepAwake.start(duration: 3600)
+        fixture.assertion.shouldSucceed = false
+        #expect(fixture.handler.handle(.extend(by: 3600)) == ControlReply(.failed))
+    }
+
     @Test(arguments: [-60, 50 * 3600] as [TimeInterval])
     func deadlinesOutsideTheLimitAreRefused(offset: TimeInterval) {
         let fixture = Fixture()
@@ -145,6 +162,26 @@ struct RemoteControlTests {
         #expect(reply.outcome == .started)
         #expect(near(reply.keepAwakeEnd, deadline))
         #expect(fixture.keepAwake.isActive)
+    }
+
+    /// An open menu or alert runs the main run loop in another common mode.
+    @Test func requestsAreAnsweredInEveryCommonRunLoopMode() {
+        let mode = CFRunLoopMode("drobu-tests-common-mode" as CFString)
+        CFRunLoopAddCommonMode(CFRunLoopGetMain(), mode)
+        let name = uniquePortName()
+        let server = RemoteControlServer(portName: name) { _ in
+            (try? JSONEncoder().encode(ControlReply(.status))) ?? Data()
+        }
+        #expect(server != nil)
+
+        let answer = OSAllocatedUnfairLock<ControlReply?>(initialState: nil)
+        Thread.detachNewThread {
+            let reply = try? ControlClient.send(.status, portName: name, timeout: 2)
+            answer.withLock { $0 = reply }
+        }
+        let giveUp = Date().addingTimeInterval(3)
+        while Date() < giveUp, answer.withLock({ $0 }) == nil { CFRunLoopRunInMode(mode, 0.05, true) }
+        #expect(answer.withLock { $0 } == ControlReply(.status))
     }
 
     @Test func aMissingAppIsReported() {

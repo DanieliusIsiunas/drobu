@@ -34,7 +34,8 @@ Every command prints one sentence. Success goes to standard output, everything e
 
 ## How it behaves
 
-- **`awake` never shortens a session.** Repeating the same request changes nothing, so a routine that runs every hour can call it each time. Only `stop` shortens a session.
+- **`awake` never shortens a session.** Only `stop` does.
+- **Use `--until` in anything that repeats.** Repeating it changes nothing. A duration counts from each call, so an hourly `awake 10h` keeps moving the end later.
 - **A stop isn't remembered.** The next `awake` starts a new session.
 - **A time that has passed is refused.** `--until 18:00` at 19:00 does not mean tomorrow.
 - **Closed Lid is reported, never changed.** Starting it needs Touch ID. While it is on, `awake` succeeds only if Closed Lid already lasts long enough.

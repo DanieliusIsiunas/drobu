@@ -37,8 +37,11 @@ public enum ControlClient {
         pgrep.standardError = FileHandle.nullDevice
         guard (try? pgrep.run()) != nil else { return false }
         pgrep.waitUntilExit()
-        return pgrep.terminationStatus == 1 // 0 found, 1 none, higher means it failed
+        return isAbsent(pgrepStatus: pgrep.terminationStatus)
     }
+
+    /// `pgrep` exits 0 for a match, 1 for none, and higher when it failed.
+    static func isAbsent(pgrepStatus: Int32) -> Bool { pgrepStatus == 1 }
 
     /// The app that contains the command at `helper`, or nil when it was run from
     /// outside a bundle. Pass a path with symlinks resolved.

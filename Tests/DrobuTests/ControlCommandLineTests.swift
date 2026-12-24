@@ -1,6 +1,6 @@
-import DrobuControl
 import Foundation
 import Testing
+@testable import DrobuControl
 
 @Suite("Control command line")
 struct ControlCommandLineTests {
@@ -81,6 +81,11 @@ struct ControlCommandLineTests {
         #expect(ControlClient.appBundle(containing: URL(fileURLWithPath: "/repo/.build/release/DrobuCLI")) == nil)
     }
 
+    @Test func aFailedProcessListingDoesNotMeanDrobuIsAbsent() {
+        #expect(ControlClient.isAbsent(pgrepStatus: 1))
+        for status: Int32 in [0, 2, 3] { #expect(!ControlClient.isAbsent(pgrepStatus: status)) }
+    }
+
     // MARK: - Replies
 
     private func sentence(_ reply: ControlReply) -> String {
@@ -95,6 +100,11 @@ struct ControlCommandLineTests {
         #expect(sentence(ControlReply(.status, keepAwakeEnd: date(26, 8))) == "Keep Awake is on until Sat 26 Dec 08:00.")
         #expect(sentence(ControlReply(.status)) == "Keep Awake is off.")
         #expect(sentence(ControlReply(.closedLidOn, closedLidEnd: date(24, 15))).hasPrefix("Closed Lid is on until 15:00."))
+    }
+
+    @Test(arguments: [ControlReply.Outcome.usageBlocked, .invalidTime, .failed])
+    func refusalsStillSayWhatIsOn(outcome: ControlReply.Outcome) {
+        #expect(sentence(ControlReply(outcome, keepAwakeEnd: date(24, 18))).hasSuffix("Keep Awake is on until 18:00."))
     }
 
     @Test func aFractionUnderTheMinuteDoesNotShowTheMinuteBefore() {

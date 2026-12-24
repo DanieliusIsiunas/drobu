@@ -21,7 +21,8 @@ public enum CommandLineParser {
           drobu stop                          End Keep Awake
           drobu status                        Show what is on and until when
 
-        Repeating `awake` is safe: it never shortens a session.
+        `awake` never shortens a session. In anything that repeats, use --until: a duration
+        counts from each call.
         Exit codes: 0 done, 1 refused, 2 usage mistake, 3 Drobu not reachable.
         """
 
