@@ -9,12 +9,15 @@ APP_BUNDLE="$BUILD_DIR/${APP_NAME}.app"
 # and dev builds keep a stable signature (Accessibility permission persists).
 # Pin to this Team ID so a second Developer ID cert in the Keychain (renewal
 # overlap, another team) can't be picked by accident. The trailing `|| true`
-# keeps the explicit empty-CERT_NAME guard below in charge of the error message
+# keeps the explicit empty-CERT_HASH guard below in charge of the error message
 # even if `security` exits non-zero on a machine with zero valid identities.
 TEAM_ID="TGL69S88MD"
-CERT_NAME=$(security find-identity -v -p codesigning \
-    | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' \
-    | grep -F "($TEAM_ID)" | head -1 || true)
+IDENTITY=$(security find-identity -v -p codesigning \
+    | grep -F "Developer ID Application: " | grep -F "($TEAM_ID)" | head -1 || true)
+CERT_NAME=$(sed -nE 's/.*"([^"]+)".*/\1/p' <<< "$IDENTITY")
+# Sign by SHA-1 fingerprint, not by name: codesign on macOS 27.3 reports "no
+# identity found" for this name because of its non-ASCII letter.
+CERT_HASH=$(awk '{print $2}' <<< "$IDENTITY")
 
 echo "Building ${APP_NAME}..."
 cd "$SCRIPT_DIR"
@@ -75,7 +78,7 @@ fi
 # notarization (Apple rejects ad-hoc-timestamped binaries).
 ENTITLEMENTS="$SCRIPT_DIR/Sources/DrobuCore/Drobu.entitlements"
 
-if [ -z "$CERT_NAME" ]; then
+if [ -z "$CERT_HASH" ]; then
     echo ""
     echo "============================================================"
     echo "  DEVELOPER ID APPLICATION CERTIFICATE NOT FOUND"
@@ -103,22 +106,22 @@ echo "Signing with certificate: $CERT_NAME (hardened runtime + timestamp)"
 # Sign Sparkle components inside-out (never use --deep)
 find "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/Versions/B" \
     \( -name "*.xpc" -o -name "*.app" -o -name "Autoupdate" \) \
-    -exec codesign --force --sign "$CERT_NAME" --options runtime --timestamp {} \;
-codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
+    -exec codesign --force --sign "$CERT_HASH" --options runtime --timestamp {} \;
+codesign --force --sign "$CERT_HASH" --options runtime --timestamp \
     "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
 # Sign the privileged daemon BEFORE the outer bundle (inside-out). Hardened
 # runtime + secure timestamp (notarization) + an explicit, stable --identifier
 # distinct from the app's bundle id, so the daemon does NOT satisfy its own
 # client XPC requirement (review finding M3). No --entitlements on the daemon.
-codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
+codesign --force --sign "$CERT_HASH" --options runtime --timestamp \
     --identifier "$DAEMON_IDENTIFIER" \
     "$APP_BUNDLE/Contents/MacOS/${DAEMON_NAME}"
 # Sign the `drobu` command, also before the outer bundle and without entitlements.
-codesign --force --sign "$CERT_NAME" --options runtime --timestamp \
+codesign --force --sign "$CERT_HASH" --options runtime --timestamp \
     --identifier "com.danielius.ClipboardHistory.cli" \
     "$CLI_PATH"
 # Sign the app bundle last (with entitlements)
-codesign --force --sign "$CERT_NAME" --options runtime --timestamp --entitlements "$ENTITLEMENTS" "$APP_BUNDLE"
+codesign --force --sign "$CERT_HASH" --options runtime --timestamp --entitlements "$ENTITLEMENTS" "$APP_BUNDLE"
 
 echo ""
 echo "Built: $APP_BUNDLE"
