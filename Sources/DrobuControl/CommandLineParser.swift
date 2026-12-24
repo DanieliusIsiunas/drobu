@@ -62,7 +62,7 @@ public enum CommandLineParser {
     }
 
     private static func duration(from text: String) -> TimeInterval? {
-        guard !text.isEmpty, let match = text.wholeMatch(of: /(?:(\d{1,4})h)?(?:(\d{1,4})m)?/) else { return nil }
+        guard let match = text.wholeMatch(of: /(?:(\d{1,4})h)?(?:(\d{1,4})m)?/) else { return nil }
         let hours = match.1.flatMap { Double($0) } ?? 0
         let minutes = match.2.flatMap { Double($0) } ?? 0
         let seconds = hours * 3600 + minutes * 60

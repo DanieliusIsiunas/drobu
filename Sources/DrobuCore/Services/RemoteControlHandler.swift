@@ -19,7 +19,6 @@ final class RemoteControlHandler {
         self.isUsageBlocked = isUsageBlocked
     }
 
-    /// Wire-level entry point. Anything undecodable is refused, never fatal.
     func respond(to data: Data) -> Data {
         let reply: ControlReply
         if let request = try? JSONDecoder().decode(ControlRequest.self, from: data) {
@@ -74,7 +73,7 @@ final class RemoteControlHandler {
         return keepAwakeEnd >= deadline.addingTimeInterval(-1)
     }
 
-    private var keepAwakeEnd: Date? { Self.end(after: keepAwake.isActive ? keepAwake.remainingTime : nil) }
+    private var keepAwakeEnd: Date? { Self.end(after: keepAwake.remainingTime) }
     private var closedLidEnd: Date? { Self.end(after: closedLidRemaining()) }
 
     private static func end(after remaining: TimeInterval?) -> Date? {

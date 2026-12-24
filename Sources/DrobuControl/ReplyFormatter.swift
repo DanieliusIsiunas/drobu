@@ -1,6 +1,5 @@
 import Foundation
 
-/// Turns a reply into the one sentence the command prints.
 public enum ReplyFormatter {
     public static func sentence(
         for reply: ControlReply,

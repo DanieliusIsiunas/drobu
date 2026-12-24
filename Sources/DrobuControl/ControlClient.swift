@@ -1,7 +1,6 @@
 import CoreFoundation
 import Foundation
 
-/// The command's end of the control channel.
 public enum ControlClient {
     public enum Failure: Error, Equatable {
         /// No port to talk to: Drobu isn't running, is too old to have one, or this

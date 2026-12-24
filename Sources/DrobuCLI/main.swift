@@ -9,8 +9,6 @@ func finish(_ message: String, _ code: ControlExitCode) -> Never {
     exit(code.rawValue)
 }
 
-/// Opens the Drobu this command belongs to, without bringing it to the front,
-/// and retries until it answers. Returns nil when it never does.
 func openAppAndSend(_ request: ControlRequest) throws -> ControlReply? {
     guard let helper = Bundle.main.executableURL?.resolvingSymlinksInPath(),
           let app = ControlClient.appBundle(containing: helper)

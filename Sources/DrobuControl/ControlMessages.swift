@@ -1,6 +1,5 @@
 import Foundation
 
-/// Names and limits both ends of the control channel agree on.
 public enum ControlChannel {
     public static let portName = "com.danielius.ClipboardHistory.control"
 
@@ -34,7 +33,6 @@ public struct ControlReply: Codable, Equatable, Sendable {
         case stopped
         case nothingToStop
         case status
-        // Refusals
         case nothingToExtend
         case closedLidOn
         case usageBlocked
